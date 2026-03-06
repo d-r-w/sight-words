@@ -144,14 +144,55 @@
             100% { transform: translateY(-200px) scale(2); opacity: 0; }
         }
 
-        /* Rocket Animation */
-        .rocket {
+        /* Rocket & Launchpad */
+        #launchpad {
             position: absolute;
-            font-size: 5rem;
-            z-index: 100;
-            pointer-events: none;
-            animation: rocket-launch 2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-            filter: drop-shadow(0 20px 20px rgba(255, 20, 147, 0.8));
+            left: 60px;
+            top: 50%;
+            transform: translateY(-50%);
+            height: 200px;
+            display: flex;
+            align-items: flex-end;
+            z-index: 50;
+        }
+
+        #rocket {
+            font-size: 4rem;
+            transform: rotate(-45deg);
+            transform-origin: center;
+            transition: filter 0.3s;
+            filter: drop-shadow(0 0 0px transparent);
+            position: relative;
+        }
+
+        .rocket-level-1 {
+            animation: rumble 0.5s infinite;
+            filter: drop-shadow(0 5px 10px rgba(255, 100, 0, 0.5)) !important;
+        }
+        
+        .rocket-level-2 {
+            animation: aggressive-rumble 0.2s infinite;
+            filter: drop-shadow(0 10px 20px rgba(255, 50, 0, 0.8)) !important;
+        }
+
+        .rocket-launching {
+            animation: rocket-launch 2s cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
+            filter: drop-shadow(0 20px 20px rgba(255, 20, 147, 0.8)) !important;
+            z-index: 100 !important;
+        }
+
+        @keyframes rumble {
+            0% { transform: rotate(-45deg) translate(0, 0); }
+            50% { transform: rotate(-47deg) translate(-2px, 2px); }
+            100% { transform: rotate(-43deg) translate(2px, -2px); }
+        }
+
+        @keyframes aggressive-rumble {
+            0% { transform: rotate(-45deg) translate(0, 0); }
+            25% { transform: rotate(-48deg) translate(-3px, 3px); }
+            50% { transform: rotate(-42deg) translate(3px, -3px); }
+            75% { transform: rotate(-46deg) translate(-2px, -2px); }
+            100% { transform: rotate(-44deg) translate(2px, 2px); }
         }
 
         @keyframes rocket-launch {
@@ -445,6 +486,7 @@
         <div id="game-screen">
             <div id="streak-container"><div id="streak-fill"></div></div>
             <div class="streak-label">POWER</div>
+            <div id="launchpad"><div id="rocket">🚀</div></div>
             <div id="prize-tray"></div>
             <div id="prize-counter">0</div>
             <div id="word-display">READY?</div>
@@ -620,15 +662,9 @@
         }
         
         function triggerRocketLaunch() {
-            const rocket = document.createElement('div');
-            rocket.className = 'rocket';
-            rocket.innerHTML = '🚀';
-            
-            const streakRect = document.getElementById('streak-container').getBoundingClientRect();
-            rocket.style.left = (streakRect.left - 20) + 'px';
-            rocket.style.top = streakRect.bottom + 'px';
-            
-            document.body.appendChild(rocket);
+            const rocket = document.getElementById('rocket');
+            rocket.classList.remove('rocket-level-1', 'rocket-level-2');
+            rocket.classList.add('rocket-launching');
             
             // Epic rumble and launch sound
             playTone(100, 'sawtooth', 0.5); // Rumble
@@ -664,13 +700,23 @@
 
             setTimeout(() => {
                 clearInterval(particleInterval);
-                rocket.remove();
+                rocket.classList.remove('rocket-launching');
             }, 2000);
         }
 
         function updateStreakUI() {
             const percent = (streakCount / STREAK_THRESHOLD) * 100;
             streakFill.style.height = percent + '%';
+            
+            const rocket = document.getElementById('rocket');
+            if (rocket) {
+                rocket.classList.remove('rocket-level-1', 'rocket-level-2');
+                if (streakCount === 1) {
+                    rocket.classList.add('rocket-level-1');
+                } else if (streakCount === 2) {
+                    rocket.classList.add('rocket-level-2');
+                }
+            }
         }
 
         function triggerReward() {

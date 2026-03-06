@@ -150,13 +150,18 @@
             font-size: 5rem;
             z-index: 100;
             pointer-events: none;
-            animation: rocket-launch 1.5s ease-in forwards;
+            animation: rocket-launch 2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+            filter: drop-shadow(0 20px 20px rgba(255, 20, 147, 0.8));
         }
 
         @keyframes rocket-launch {
-            0% { transform: translateY(0) scale(1); opacity: 1; }
-            10% { transform: translateY(10px) scale(1); opacity: 1; }
-            100% { transform: translateY(-1000px) scale(1.5); opacity: 0; }
+            0% { transform: translateY(0) scale(1) rotate(-45deg); opacity: 1; }
+            5% { transform: translateY(5px) translateX(-5px) scale(1.1) rotate(-50deg); opacity: 1; }
+            10% { transform: translateY(-5px) translateX(5px) scale(1.1) rotate(-40deg); opacity: 1; }
+            15% { transform: translateY(5px) translateX(5px) scale(1.1) rotate(-50deg); opacity: 1; }
+            20% { transform: translateY(-5px) translateX(-5px) scale(1.1) rotate(-40deg); opacity: 1; }
+            25% { transform: translateY(0) translateX(0) scale(1.2) rotate(-45deg); opacity: 1; }
+            100% { transform: translateY(-1500px) scale(2) rotate(-45deg); opacity: 0; }
         }
 
         /* Omega Explosion */
@@ -625,11 +630,42 @@
             
             document.body.appendChild(rocket);
             
-            playTone(150, 'sawtooth', 0.1);
-            setTimeout(() => playTone(100, 'sawtooth', 0.2), 100);
-            setTimeout(() => playTone(50, 'sawtooth', 0.5), 300);
+            // Epic rumble and launch sound
+            playTone(100, 'sawtooth', 0.5); // Rumble
+            setTimeout(() => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(50, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 1.5);
+                gain.gain.setValueAtTime(0, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.2);
+                gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 1.5);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 1.5);
+            }, 500);
 
-            setTimeout(() => rocket.remove(), 1500);
+            // Exhaust particles
+            let particleInterval = setInterval(() => {
+                const rect = rocket.getBoundingClientRect();
+                if (rect.top > -100) {
+                    const spark = document.createElement('div');
+                    spark.className = 'sparkle';
+                    spark.innerHTML = ['🔥', '💨', '✨', '💥'][Math.floor(Math.random() * 4)];
+                    spark.style.left = (rect.left + rect.width / 2 - 20 + Math.random() * 40) + 'px';
+                    spark.style.top = (rect.top + rect.height) + 'px';
+                    spark.style.fontSize = (Math.random() * 20 + 20) + 'px';
+                    document.body.appendChild(spark);
+                    setTimeout(() => spark.remove(), 1000);
+                }
+            }, 50);
+
+            setTimeout(() => {
+                clearInterval(particleInterval);
+                rocket.remove();
+            }, 2000);
         }
 
         function updateStreakUI() {

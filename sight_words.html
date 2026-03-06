@@ -177,6 +177,101 @@
             transition: width 0.3s;
         }
 
+        /* --- Streak Meter --- */
+        #streak-container {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 30px;
+            height: 200px;
+            background: rgba(255, 255, 255, 0.5);
+            border: 4px solid var(--gold);
+            border-radius: 20px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column-reverse;
+        }
+
+        #streak-fill {
+            width: 100%;
+            height: 0%;
+            background: linear-gradient(to top, var(--gold), #fff700);
+            transition: height 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 0 10px var(--gold);
+        }
+
+        .streak-label {
+            position: absolute;
+            left: 20px;
+            top: calc(50% + 110px);
+            font-size: 0.8rem;
+            color: var(--hot-pink);
+            width: 30px;
+            text-align: center;
+        }
+
+        /* --- Prize Tray --- */
+        #prize-tray {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 60px;
+            min-height: 200px;
+            background: rgba(255, 255, 255, 0.3);
+            border: 4px dashed var(--pink);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 0;
+            gap: 5px;
+        }
+
+        .prize {
+            font-size: 2rem;
+            animation: prize-pop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes prize-pop {
+            0% { transform: scale(0) rotate(-45deg); }
+            100% { transform: scale(1) rotate(0); }
+        }
+
+        .falling-prize {
+            position: absolute;
+            font-size: 4rem;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        /* --- Prize Counter --- */
+        #prize-counter {
+            position: absolute;
+            right: 20px;
+            top: calc(50% + 110px);
+            width: 60px;
+            font-size: 1rem;
+            color: var(--hot-pink);
+            text-align: center;
+            background: white;
+            border-radius: 10px;
+            padding: 2px 0;
+            border: 2px solid var(--pink);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        /* --- Rainbow Mode --- */
+        @keyframes rainbow-bg {
+            0% { filter: hue-rotate(0deg); }
+            100% { filter: hue-rotate(360deg); }
+        }
+
+        .rainbow-mode {
+            animation: rainbow-bg 2s linear infinite;
+        }
+
         /* --- Finished Screen --- */
         #finish-screen {
             display: none;
@@ -199,19 +294,115 @@
         <div id="setup-screen">
             <h1>Magical Sight Words! 🦄</h1>
             <p>Parent: Paste your words here (one per line)</p>
-            <textarea id="word-input" placeholder="the&#10;and&#10;she&#10;jumped">the
-and
-she
-jump
-play
-unicorn
-pink
-happy</textarea>
+            <textarea id="word-input" placeholder="the&#10;and&#10;she&#10;jumped">I
+                can
+                we
+                the
+                at
+                am
+                it
+                up
+                no
+                yes
+                like
+                a
+                see
+                go
+                in
+                of
+                us
+                by
+                eat
+                was
+                to
+                have
+                is
+                play
+                come
+                on
+                be
+                big
+                one
+                has
+                are
+                for
+                you
+                this
+                here
+                she
+                run
+                off
+                so
+                want
+                do
+                and
+                what
+                little
+                his
+                two
+                love
+                but
+                all
+                saw
+                said
+                there
+                him
+                that
+                got
+                not
+                too
+                why
+                first
+                new
+                he
+                as
+                look
+                with
+                they
+                three
+                six
+                where
+                day
+                could
+                my
+                me
+                where
+                jump
+                went
+                four
+                ten
+                get
+                away
+                came
+                five
+                seven
+                eight
+                your
+                because
+                out
+                from
+                who
+                her
+                then
+                yellow
+                red
+                blue
+                white
+                black
+                brown
+                green
+                purple
+                pink
+                nine</textarea>
             <button id="start-btn">Let's Play! ✨</button>
         </div>
 
         <!-- Game -->
         <div id="game-screen">
+            <div id="streak-container"><div id="streak-fill"></div></div>
+            <div class="streak-label">POWER</div>
+            <div id="prize-tray"></div>
+            <div id="prize-counter">0</div>
             <div id="word-display">READY?</div>
             <div class="controls-hint">
                 ⬅️ Oops! | Correct! ➡️<br>
@@ -237,12 +428,19 @@ happy</textarea>
     <script>
         let words = [];
         let currentIndex = 0;
+        let streakCount = 0;
+        let totalPrizes = 0;
+        const STREAK_THRESHOLD = 3;
+        
         const setupScreen = document.getElementById('setup-screen');
         const gameScreen = document.getElementById('game-screen');
         const finishScreen = document.getElementById('finish-screen');
         const wordDisplay = document.getElementById('word-display');
         const progressFill = document.getElementById('progress-fill');
         const gameContainer = document.getElementById('game-container');
+        const streakFill = document.getElementById('streak-fill');
+        const prizeTray = document.getElementById('prize-tray');
+        const prizeCounter = document.getElementById('prize-counter');
 
         // Audio Context for "sparkle" sounds without external files
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -264,6 +462,12 @@ happy</textarea>
             setTimeout(() => playTone(659.25, 'sine', 0.5), 100); // E5
             setTimeout(() => playTone(783.99, 'sine', 0.5), 200); // G5
             setTimeout(() => playTone(1046.50, 'sine', 0.8), 300); // C6
+        }
+
+        function playMegaSound() {
+            [440, 554, 659, 880, 1108].forEach((f, i) => {
+                setTimeout(() => playTone(f, 'sawtooth', 0.6), i * 80);
+            });
         }
 
         function playErrorSound() {
@@ -291,8 +495,68 @@ happy</textarea>
             setTimeout(() => uni.remove(), 1500);
         }
 
+        function dropPrize() {
+            const emoji = ['🍭', '🧁', '🍦', '💖', '💎', '🎨', '🧸'][Math.floor(Math.random() * 7)];
+            const prize = document.createElement('div');
+            prize.className = 'falling-prize';
+            prize.innerHTML = emoji;
+            prize.style.left = '50%';
+            prize.style.top = '20%';
+            document.body.appendChild(prize);
+
+            // Animate falling to tray
+            const trayRect = prizeTray.getBoundingClientRect();
+            const startX = window.innerWidth / 2;
+            const startY = window.innerHeight * 0.2;
+            const endX = trayRect.left + trayRect.width / 2;
+            const endY = trayRect.top + trayRect.height / 2;
+
+            prize.animate([
+                { transform: `translate(-50%, -50%) scale(1) rotate(0deg)`, opacity: 1 },
+                { transform: `translate(${(endX - startX)}px, ${(endY - startY)}px) scale(0.5) rotate(720deg)`, opacity: 0.8 }
+            ], {
+                duration: 1000,
+                easing: 'cubic-bezier(0.55, 0.055, 0.675, 0.19)'
+            }).onfinish = () => {
+                prize.remove();
+                totalPrizes++;
+                prizeCounter.textContent = totalPrizes;
+                const staticPrize = document.createElement('div');
+                staticPrize.className = 'prize';
+                staticPrize.innerHTML = emoji;
+                prizeTray.appendChild(staticPrize);
+                if (prizeTray.children.length > 6) prizeTray.removeChild(prizeTray.firstChild);
+            };
+        }
+
+        function triggerRainbowMode() {
+            gameContainer.classList.add('rainbow-mode');
+            setTimeout(() => gameContainer.classList.remove('rainbow-mode'), 3000);
+            playMegaSound();
+            for(let i=0; i<30; i++) {
+                setTimeout(() => {
+                    createSparkle(Math.random() * window.innerWidth, Math.random() * window.innerHeight);
+                }, i * 30);
+            }
+        }
+
+        function updateStreakUI() {
+            const percent = (streakCount / STREAK_THRESHOLD) * 100;
+            streakFill.style.height = percent + '%';
+        }
+
         function triggerReward() {
             playSuccessSound();
+            streakCount++;
+            
+            if (streakCount >= STREAK_THRESHOLD) {
+                triggerRainbowMode();
+                dropPrize();
+                streakCount = 0;
+            }
+
+            updateStreakUI();
+
             for(let i=0; i<15; i++) {
                 setTimeout(() => {
                     createSparkle(Math.random() * window.innerWidth, Math.random() * window.innerHeight);
@@ -305,6 +569,8 @@ happy</textarea>
 
         function triggerError() {
             playErrorSound();
+            streakCount = 0;
+            updateStreakUI();
             gameContainer.classList.add('wrong-bg');
             setTimeout(() => gameContainer.classList.remove('wrong-bg'), 500);
         }
@@ -327,6 +593,9 @@ happy</textarea>
             if (words.length === 0) return alert("Please enter some words!");
             
             currentIndex = 0;
+            totalPrizes = 0;
+            prizeCounter.textContent = "0";
+            prizeTray.innerHTML = "";
             setupScreen.style.display = 'none';
             gameScreen.style.display = 'flex';
             updateGame();

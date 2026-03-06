@@ -144,6 +144,35 @@
             100% { transform: translateY(-200px) scale(2); opacity: 0; }
         }
 
+        /* Rocket Animation */
+        .rocket {
+            position: absolute;
+            font-size: 5rem;
+            z-index: 100;
+            pointer-events: none;
+            animation: rocket-launch 1.5s ease-in forwards;
+        }
+
+        @keyframes rocket-launch {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            10% { transform: translateY(10px) scale(1); opacity: 1; }
+            100% { transform: translateY(-1000px) scale(1.5); opacity: 0; }
+        }
+
+        /* Omega Explosion */
+        .omega-sparkle {
+            position: absolute;
+            font-size: 2.5rem;
+            pointer-events: none;
+            animation: omega-explode 1.5s ease-out forwards;
+            z-index: 110;
+        }
+
+        @keyframes omega-explode {
+            0% { transform: translate(0, 0) scale(0.5); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(1.5) rotate(360deg); opacity: 0; }
+        }
+
         /* --- Feedback --- */
         .correct-bg { animation: flash-green 0.5s; }
         .wrong-bg { animation: flash-red 0.5s; }
@@ -218,7 +247,7 @@
             top: 50%;
             transform: translateY(-50%);
             width: 60px;
-            min-height: 200px;
+            height: 420px;
             background: rgba(255, 255, 255, 0.3);
             border: 4px dashed var(--pink);
             border-radius: 20px;
@@ -229,8 +258,18 @@
             gap: 5px;
         }
 
+        .prize-slot {
+            width: 35px;
+            height: 35px;
+            border: 2px dashed rgba(255, 105, 180, 0.4);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
         .prize {
-            font-size: 2rem;
+            font-size: 1.8rem;
             animation: prize-pop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
 
@@ -250,7 +289,7 @@
         #prize-counter {
             position: absolute;
             right: 20px;
-            top: calc(50% + 110px);
+            top: calc(50% + 220px);
             width: 60px;
             font-size: 1rem;
             color: var(--hot-pink);
@@ -430,6 +469,7 @@
         let currentIndex = 0;
         let streakCount = 0;
         let totalPrizes = 0;
+        let trayCount = 0;
         const STREAK_THRESHOLD = 3;
         
         const setupScreen = document.getElementById('setup-screen');
@@ -495,8 +535,26 @@
             setTimeout(() => uni.remove(), 1500);
         }
 
+        function initPrizeTray() {
+            prizeTray.innerHTML = '';
+            for (let i = 0; i < 10; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'prize-slot';
+                prizeTray.appendChild(slot);
+            }
+        }
+
         function dropPrize() {
-            const emoji = ['🍭', '🧁', '🍦', '💖', '💎', '🎨', '🧸'][Math.floor(Math.random() * 7)];
+            const emoji = ['🍭', '🧁', '🍦', '💖', '💎', '🎨', '🧸', '🎁', '⭐', '🎈'][Math.floor(Math.random() * 10)];
+            
+            totalPrizes++;
+            prizeCounter.textContent = totalPrizes;
+            
+            const currentTrayIndex = trayCount % 10;
+            trayCount++;
+
+            const targetSlot = prizeTray.children[9 - currentTrayIndex];
+
             const prize = document.createElement('div');
             prize.className = 'falling-prize';
             prize.innerHTML = emoji;
@@ -504,8 +562,7 @@
             prize.style.top = '20%';
             document.body.appendChild(prize);
 
-            // Animate falling to tray
-            const trayRect = prizeTray.getBoundingClientRect();
+            const trayRect = targetSlot.getBoundingClientRect();
             const startX = window.innerWidth / 2;
             const startY = window.innerHeight * 0.2;
             const endX = trayRect.left + trayRect.width / 2;
@@ -515,29 +572,64 @@
                 { transform: `translate(-50%, -50%) scale(1) rotate(0deg)`, opacity: 1 },
                 { transform: `translate(${(endX - startX)}px, ${(endY - startY)}px) scale(0.5) rotate(720deg)`, opacity: 0.8 }
             ], {
-                duration: 1000,
+                duration: 800,
                 easing: 'cubic-bezier(0.55, 0.055, 0.675, 0.19)'
             }).onfinish = () => {
                 prize.remove();
-                totalPrizes++;
-                prizeCounter.textContent = totalPrizes;
-                const staticPrize = document.createElement('div');
-                staticPrize.className = 'prize';
-                staticPrize.innerHTML = emoji;
-                prizeTray.appendChild(staticPrize);
-                if (prizeTray.children.length > 6) prizeTray.removeChild(prizeTray.firstChild);
+                targetSlot.innerHTML = `<div class="prize">${emoji}</div>`;
+
+                if (currentTrayIndex === 9) {
+                    setTimeout(triggerOmegaPrize, 200);
+                }
             };
         }
 
-        function triggerRainbowMode() {
-            gameContainer.classList.add('rainbow-mode');
-            setTimeout(() => gameContainer.classList.remove('rainbow-mode'), 3000);
+        function triggerOmegaPrize() {
             playMegaSound();
-            for(let i=0; i<30; i++) {
-                setTimeout(() => {
-                    createSparkle(Math.random() * window.innerWidth, Math.random() * window.innerHeight);
-                }, i * 30);
+            gameContainer.classList.add('rainbow-mode');
+            setTimeout(() => gameContainer.classList.remove('rainbow-mode'), 2000);
+
+            const trayRect = prizeTray.getBoundingClientRect();
+            const originX = trayRect.left + trayRect.width / 2;
+            const originY = trayRect.top + trayRect.height / 2;
+
+            for (let i = 0; i < 40; i++) {
+                const sparkle = document.createElement('div');
+                sparkle.className = 'omega-sparkle';
+                sparkle.innerHTML = ['✨', '⭐', '💖', '🍭', '💎', '🎁', '🌈'][Math.floor(Math.random()*7)];
+                sparkle.style.left = originX + 'px';
+                sparkle.style.top = originY + 'px';
+                
+                const angle = Math.random() * Math.PI * 2;
+                const distance = Math.random() * 300 + 100;
+                sparkle.style.setProperty('--tx', `${Math.cos(angle) * distance}px`);
+                sparkle.style.setProperty('--ty', `${Math.sin(angle) * distance}px`);
+                
+                document.body.appendChild(sparkle);
+                setTimeout(() => sparkle.remove(), 1500);
             }
+
+            Array.from(prizeTray.children).forEach(slot => {
+                slot.innerHTML = '';
+            });
+        }
+        
+        function triggerRocketLaunch() {
+            const rocket = document.createElement('div');
+            rocket.className = 'rocket';
+            rocket.innerHTML = '🚀';
+            
+            const streakRect = document.getElementById('streak-container').getBoundingClientRect();
+            rocket.style.left = (streakRect.left - 20) + 'px';
+            rocket.style.top = streakRect.bottom + 'px';
+            
+            document.body.appendChild(rocket);
+            
+            playTone(150, 'sawtooth', 0.1);
+            setTimeout(() => playTone(100, 'sawtooth', 0.2), 100);
+            setTimeout(() => playTone(50, 'sawtooth', 0.5), 300);
+
+            setTimeout(() => rocket.remove(), 1500);
         }
 
         function updateStreakUI() {
@@ -547,17 +639,19 @@
 
         function triggerReward() {
             playSuccessSound();
+            
+            dropPrize();
+            
             streakCount++;
             
             if (streakCount >= STREAK_THRESHOLD) {
-                triggerRainbowMode();
-                dropPrize();
+                triggerRocketLaunch();
                 streakCount = 0;
             }
 
             updateStreakUI();
 
-            for(let i=0; i<15; i++) {
+            for(let i=0; i<10; i++) {
                 setTimeout(() => {
                     createSparkle(Math.random() * window.innerWidth, Math.random() * window.innerHeight);
                 }, i * 50);
@@ -594,8 +688,11 @@
             
             currentIndex = 0;
             totalPrizes = 0;
+            trayCount = 0;
+            streakCount = 0;
+            updateStreakUI();
             prizeCounter.textContent = "0";
-            prizeTray.innerHTML = "";
+            initPrizeTray();
             setupScreen.style.display = 'none';
             gameScreen.style.display = 'flex';
             updateGame();

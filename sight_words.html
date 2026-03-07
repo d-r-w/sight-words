@@ -1180,6 +1180,9 @@
             if (gameScreen.style.display !== 'flex' || isAnimating) return;
             isAnimating = true;
             
+            // Hide touch controls to prevent distraction
+            document.getElementById('touch-controls').style.visibility = 'hidden';
+            
             // Power bar goes to 0
             streakCount = 0;
             updateStreakUI();
@@ -1202,8 +1205,9 @@
                 const targetIndex = Math.min(currentIndex + 4, words.length);
                 words.splice(targetIndex, 0, currentWord);
                 
-                // Restore normal animation
+                // Restore normal animation and controls
                 wordDisplay.style.animation = 'float 3s ease-in-out infinite';
+                document.getElementById('touch-controls').style.visibility = 'visible';
                 isAnimating = false;
                 
                 // Load next word

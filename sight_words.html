@@ -223,6 +223,38 @@
             100% { transform: scale(1) rotate(0deg); opacity: 1; }
         }
 
+        /* Clone Stampede */
+        .clone-container {
+            position: absolute;
+            z-index: 120;
+            pointer-events: none;
+        }
+
+        .clone-wrapper {
+            position: absolute;
+            left: 0;
+            top: 0;
+            animation: clone-orbit-spin 2s ease-in-out forwards;
+        }
+
+        .alicorn-clone {
+            font-size: 3rem;
+            animation: clone-expand 2s ease-in-out forwards;
+            filter: drop-shadow(0 0 10px rgba(255, 105, 180, 0.8));
+        }
+
+        @keyframes clone-orbit-spin {
+            0% { transform: rotate(var(--start-angle)); }
+            100% { transform: rotate(calc(var(--start-angle) + 1080deg)); } /* 3 full spins! */
+        }
+
+        @keyframes clone-expand {
+            0% { transform: translateX(0px) scale(0); opacity: 1; }
+            15% { transform: translateX(120px) scale(1); opacity: 1; }
+            85% { transform: translateX(180px) scale(1.2); opacity: 1; }
+            100% { transform: translateX(250px) scale(2); opacity: 0; }
+        }
+
         /* Omega Explosion */
         .omega-sparkle {
             position: absolute;
@@ -954,6 +986,82 @@
             }, 2000);
         }
 
+        function triggerAlicornCloneStampede() {
+            const alicorn = document.getElementById('alicorn');
+            alicorn.classList.remove('alicorn-level-1', 'alicorn-level-2');
+            
+            // Briefly hide main alicorn as if it split into clones
+            const originalTransform = alicorn.style.transform;
+            alicorn.style.transition = 'transform 0.2s, opacity 0.2s';
+            alicorn.style.transform = 'scale(0)';
+            alicorn.style.opacity = '0';
+            
+            setTimeout(() => {
+                alicorn.style.transform = originalTransform;
+                alicorn.style.opacity = '1';
+                setTimeout(() => alicorn.style.transition = '', 200);
+            }, 2200);
+
+            // Create container at alicorn's position
+            const container = document.createElement('div');
+            container.className = 'clone-container';
+            const rect = alicorn.getBoundingClientRect();
+            container.style.left = (rect.left + rect.width / 2) + 'px';
+            container.style.top = (rect.top + rect.height / 2) + 'px';
+            document.body.appendChild(container);
+
+            const numClones = 8;
+            for (let i = 0; i < numClones; i++) {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'clone-wrapper';
+                wrapper.style.setProperty('--start-angle', `${(i / numClones) * 360}deg`);
+                
+                const clone = document.createElement('div');
+                clone.className = 'alicorn-clone';
+                clone.innerHTML = '🦄';
+                
+                wrapper.appendChild(clone);
+                container.appendChild(wrapper);
+
+                // Quick popping sounds for each clone creation
+                setTimeout(() => {
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
+                    playTone(600 + (i * 50), 'triangle', 0.1);
+                }, i * 30);
+            }
+
+            // Rapid bubbling sounds for the running stampede
+            let stampedeInterval = setInterval(() => {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                playTone(400 + Math.random() * 600, 'sine', 0.05);
+            }, 60);
+
+            // Explosion logic when finished
+            setTimeout(() => {
+                clearInterval(stampedeInterval);
+                playTone(300, 'square', 0.15);
+                setTimeout(() => playTone(200, 'sawtooth', 0.3), 50);
+
+                // Get clone positions to burst stars from
+                const wrappers = Array.from(container.children);
+                wrappers.forEach(w => {
+                    const clone = w.firstChild;
+                    const cRect = clone.getBoundingClientRect();
+                    for(let j=0; j<2; j++) {
+                        const spark = document.createElement('div');
+                        spark.className = 'sparkle';
+                        spark.innerHTML = ['✨', '⭐', '💥'][Math.floor(Math.random() * 3)];
+                        spark.style.left = (cRect.left + cRect.width/2 + (Math.random() * 20 - 10)) + 'px';
+                        spark.style.top = (cRect.top + cRect.height/2 + (Math.random() * 20 - 10)) + 'px';
+                        document.body.appendChild(spark);
+                        setTimeout(() => spark.remove(), 1000);
+                    }
+                });
+
+                container.remove();
+            }, 2000);
+        }
+
         function updateStreakUI() {
             const percent = (streakCount / STREAK_THRESHOLD) * 100;
             streakFill.style.height = percent + '%';
@@ -977,10 +1085,13 @@
             streakCount++;
             
             if (streakCount >= STREAK_THRESHOLD) {
-                if (Math.random() < 0.5) {
+                const effectRoll = Math.random();
+                if (effectRoll < 0.33) {
                     triggerAlicornFlight();
-                } else {
+                } else if (effectRoll < 0.66) {
                     triggerAlicornMagicSpin();
+                } else {
+                    triggerAlicornCloneStampede();
                 }
                 streakCount = 0;
             }

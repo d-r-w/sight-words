@@ -208,6 +208,21 @@
             100% { transform: translate(120vw, -80vh) scale(2) rotate(15deg); opacity: 0; }
         }
 
+        .alicorn-spin {
+            animation: alicorn-magic-spin 2s ease-in-out forwards !important;
+            filter: drop-shadow(0 0 50px rgba(255, 215, 0, 1)) !important;
+            z-index: 100 !important;
+        }
+
+        @keyframes alicorn-magic-spin {
+            0% { transform: scale(1) rotate(0deg); opacity: 1; }
+            20% { transform: scale(1.5) rotate(-20deg); opacity: 1; }
+            40% { transform: scale(2) rotate(360deg); opacity: 1; }
+            60% { transform: scale(2.5) rotate(720deg); opacity: 1; }
+            80% { transform: scale(1.5) rotate(340deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
         /* Omega Explosion */
         .omega-sparkle {
             position: absolute;
@@ -859,6 +874,74 @@
             }, 2500);
         }
 
+        function triggerAlicornMagicSpin() {
+            const alicorn = document.getElementById('alicorn');
+            alicorn.classList.remove('alicorn-level-1', 'alicorn-level-2');
+            alicorn.classList.add('alicorn-spin');
+            
+            // Crazy spinny sound!
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            
+            // Base frequency sweeps up and down wildly
+            osc.frequency.setValueAtTime(300, now);
+            osc.frequency.exponentialRampToValueAtTime(1200, now + 0.5);
+            osc.frequency.exponentialRampToValueAtTime(600, now + 1.0);
+            osc.frequency.exponentialRampToValueAtTime(1600, now + 1.5);
+            osc.frequency.exponentialRampToValueAtTime(300, now + 2.0);
+
+            // Add a fast LFO to modulate frequency rapidly (the "spin" wobble)
+            const lfo = audioCtx.createOscillator();
+            lfo.type = 'sine';
+            lfo.frequency.value = 20; // Fast 20Hz wobble
+            
+            const lfoGain = audioCtx.createGain();
+            lfoGain.gain.value = 200; // Wobble depth
+            
+            lfo.connect(lfoGain);
+            lfoGain.connect(osc.frequency);
+
+            // Volume envelope
+            gain.gain.setValueAtTime(0, now);
+            gain.gain.linearRampToValueAtTime(0.15, now + 0.2);
+            gain.gain.setValueAtTime(0.15, now + 1.8);
+            gain.gain.linearRampToValueAtTime(0, now + 2.0);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.start(now);
+            lfo.start(now);
+            osc.stop(now + 2.0);
+            lfo.stop(now + 2.0);
+
+            // Circular rainbow particles
+            let particleInterval = setInterval(() => {
+                const rect = alicorn.getBoundingClientRect();
+                for (let i = 0; i < 3; i++) {
+                    const spark = document.createElement('div');
+                    spark.className = 'sparkle';
+                    spark.innerHTML = ['✨', '💖', '🌈', '⭐', '💎'][Math.floor(Math.random() * 5)];
+                    const angle = Math.random() * Math.PI * 2;
+                    const dist = Math.random() * 100;
+                    spark.style.left = (rect.left + rect.width / 2 + Math.cos(angle) * dist) + 'px';
+                    spark.style.top = (rect.top + rect.height / 2 + Math.sin(angle) * dist) + 'px';
+                    spark.style.fontSize = (Math.random() * 30 + 15) + 'px';
+                    document.body.appendChild(spark);
+                    setTimeout(() => spark.remove(), 1200);
+                }
+            }, 100);
+
+            setTimeout(() => {
+                clearInterval(particleInterval);
+                alicorn.classList.remove('alicorn-spin');
+            }, 2000);
+        }
+
         function updateStreakUI() {
             const percent = (streakCount / STREAK_THRESHOLD) * 100;
             streakFill.style.height = percent + '%';
@@ -882,7 +965,11 @@
             streakCount++;
             
             if (streakCount >= STREAK_THRESHOLD) {
-                triggerAlicornFlight();
+                if (Math.random() < 0.5) {
+                    triggerAlicornFlight();
+                } else {
+                    triggerAlicornMagicSpin();
+                }
                 streakCount = 0;
             }
 

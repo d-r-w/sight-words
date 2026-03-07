@@ -205,7 +205,7 @@
             0% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
             10% { transform: translate(-10px, 10px) scale(0.9) rotate(-10deg); opacity: 1; }
             20% { transform: translate(10px, -20px) scale(1.1) rotate(10deg); opacity: 1; }
-            100% { transform: translate(120vw, -80vh) scale(2) rotate(15deg); opacity: 0; }
+            100% { transform: translate(var(--fly-x, 120vw), var(--fly-y, -80vh)) scale(2) rotate(var(--fly-rot, 15deg)); opacity: 0; }
         }
 
         .alicorn-spin {
@@ -833,6 +833,18 @@
         
         function triggerAlicornFlight() {
             const alicorn = document.getElementById('alicorn');
+            
+            // Random blastoff direction
+            const angle = Math.random() * Math.PI * 2; // Any direction
+            const distance = Math.max(window.innerWidth, window.innerHeight) * 1.5;
+            const flyX = Math.cos(angle) * distance;
+            const flyY = Math.sin(angle) * distance;
+            const flyRot = (Math.random() * 720 - 360); // Crazy rotation
+
+            alicorn.style.setProperty('--fly-x', `${flyX}px`);
+            alicorn.style.setProperty('--fly-y', `${flyY}px`);
+            alicorn.style.setProperty('--fly-rot', `${flyRot}deg`);
+
             alicorn.classList.remove('alicorn-level-1', 'alicorn-level-2');
             alicorn.classList.add('alicorn-flying');
             

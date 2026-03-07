@@ -103,9 +103,15 @@
         }
 
         #word-display {
+            font-family: 'Times New Roman', Times, serif;
             font-size: 8rem;
             color: var(--purple);
-            text-shadow: 4px 4px var(--white), 8px 8px var(--pink);
+            text-shadow: 
+                -3px -3px 0 var(--white),  
+                 3px -3px 0 var(--white),
+                -3px  3px 0 var(--white),
+                 3px  3px 0 var(--white),
+                 6px  6px 0 var(--pink);
             animation: float 3s ease-in-out infinite;
             position: relative;
             z-index: 10;
@@ -902,7 +908,8 @@
 
         function updateGame() {
             if (currentIndex < words.length) {
-                wordDisplay.textContent = words[currentIndex].toUpperCase();
+                const word = words[currentIndex];
+                wordDisplay.textContent = word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
                 progressFill.style.width = ((currentIndex / words.length) * 100) + '%';
             } else {
                 gameScreen.style.display = 'none';

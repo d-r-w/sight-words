@@ -1187,6 +1187,14 @@
             }
         }
 
+        // Array of reward effects to easily scale to many more effects
+        const rewardEffects = [
+            triggerAlicornFlight,
+            triggerAlicornMagicSpin,
+            triggerAlicornCloneStampede,
+            triggerAlicornGiantExplosion
+        ];
+
         function triggerReward() {
             playSuccessSound();
             
@@ -1195,16 +1203,8 @@
             streakCount++;
             
             if (streakCount >= STREAK_THRESHOLD) {
-                const effectRoll = Math.random();
-                if (effectRoll < 0.25) {
-                    triggerAlicornFlight();
-                } else if (effectRoll < 0.50) {
-                    triggerAlicornMagicSpin();
-                } else if (effectRoll < 0.75) {
-                    triggerAlicornCloneStampede();
-                } else {
-                    triggerAlicornGiantExplosion();
-                }
+                const randomEffect = rewardEffects[Math.floor(Math.random() * rewardEffects.length)];
+                randomEffect();
                 streakCount = 0;
             }
 

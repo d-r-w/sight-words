@@ -584,6 +584,51 @@
                 margin-top: 5px;
             }
         }
+
+        /* --- Clouds --- */
+        .cloud-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .bg-cloud {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 100px;
+            animation: cloud-drift linear infinite;
+        }
+
+        .bg-cloud::before, .bg-cloud::after {
+            content: '';
+            position: absolute;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+        }
+
+        .bg-cloud::before {
+            width: 50%;
+            height: 125%;
+            top: -50%;
+            left: 10%;
+        }
+
+        .bg-cloud::after {
+            width: 60%;
+            height: 150%;
+            top: -70%;
+            right: 15%;
+        }
+
+        @keyframes cloud-drift {
+            from { transform: translateX(calc(100vw + 350px)); }
+            to { transform: translateX(-50px); }
+        }
     </style>
 </head>
 <body>
@@ -732,10 +777,17 @@
     </div>
 
     <!-- Background Decoration -->
-    <div style="position: absolute; top: 10%; left: 5%; font-size: 3rem; opacity: 0.3;">🦄</div>
-    <div style="position: absolute; bottom: 10%; right: 5%; font-size: 3rem; opacity: 0.3;">🍭</div>
-    <div style="position: absolute; top: 15%; right: 10%; font-size: 2rem; opacity: 0.3;">✨</div>
-    <div style="position: absolute; bottom: 15%; left: 10%; font-size: 2rem; opacity: 0.3;">🌈</div>
+    <div class="cloud-container">
+        <div class="bg-cloud" style="width: 120px; height: 40px; top: 15%; animation-duration: 45s; left: -350px;"></div>
+        <div class="bg-cloud" style="width: 180px; height: 60px; top: 30%; animation-duration: 65s; animation-delay: -20s; left: -350px;"></div>
+        <div class="bg-cloud" style="width: 100px; height: 35px; top: 75%; animation-duration: 40s; animation-delay: -10s; left: -350px;"></div>
+        <div class="bg-cloud" style="width: 220px; height: 75px; top: 85%; animation-duration: 75s; animation-delay: -45s; left: -350px;"></div>
+        <div class="bg-cloud" style="width: 140px; height: 45px; top: 55%; animation-duration: 55s; animation-delay: -35s; left: -350px;"></div>
+    </div>
+    <div style="position: absolute; top: 10%; left: 5%; font-size: 3rem; opacity: 0.3; z-index: 2; pointer-events: none;">🦄</div>
+    <div style="position: absolute; bottom: 10%; right: 5%; font-size: 3rem; opacity: 0.3; z-index: 2; pointer-events: none;">🍭</div>
+    <div style="position: absolute; top: 15%; right: 10%; font-size: 2rem; opacity: 0.3; z-index: 2; pointer-events: none;">✨</div>
+    <div style="position: absolute; bottom: 15%; left: 10%; font-size: 2rem; opacity: 0.3; z-index: 2; pointer-events: none;">🌈</div>
 
     <script>
         let words = [];
